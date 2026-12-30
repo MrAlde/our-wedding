@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db, firebaseConfigured } from './firebase';
 import { Heart, LayoutDashboard, Wallet, ReceiptText, CheckSquare, BookHeart, LogOut, Plus, ArrowDownLeft, ArrowUpRight, CalendarHeart, Menu, X, Trash2, Check, Clock3, Sparkles, ShieldCheck } from 'lucide-react';
@@ -15,9 +15,23 @@ const menus = [
 const categories = ['Tempat & gedung', 'Catering', 'Dekorasi', 'Pakaian', 'Cincin', 'Foto & video', 'Rias & makeup', 'Administrasi', 'Transportasi', 'Lainnya'];
 
 function Login() {
-  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
-  async function submit(e) { e.preventDefault(); setBusy(true); setError(''); try { await signInWithEmailAndPassword(auth, email.trim(), password); } catch { setError('Email atau password salah, atau akun belum disiapkan di Firebase Authentication.'); } finally { setBusy(false); } }
-  return <main className="login-wrap"><section className="login-card"><div className="brand-mark"><Heart size={25}/></div><p className="eyebrow">RUANG CERITA KITA</p><h1>OUR WEDDING</h1><p className="muted">Satu perjalanan, satu tujuan, menuju hari bahagia.</p><form onSubmit={submit} className="stack"><label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="email@example.com" autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Masukkan password" autoComplete="current-password"/></label>{error && <p className="error">{error}</p>}<button className="primary" disabled={busy}>{busy ? 'Memeriksa…' : 'Masuk ke OUR WEDDING'}</button></form><p className="tiny"><ShieldCheck size={14}/> Ruang pribadi yang hanya dapat diakses akun yang diizinkan.</p></section></main>;
+  const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [busy, setBusy] = useState(false); const [resetBusy, setResetBusy] = useState(false); const [error, setError] = useState(''); const [message, setMessage] = useState('');
+  async function submit(e) { e.preventDefault(); setBusy(true); setError(''); setMessage(''); try { await signInWithEmailAndPassword(auth, email.trim(), password); } catch { setError('Email atau password salah, atau akun belum disiapkan di Firebase Authentication.'); } finally { setBusy(false); } }
+  async function resetPassword() {
+    const address = email.trim();
+    setError(''); setMessage('');
+    if (!address) { setError('Masukkan alamat email terlebih dahulu, lalu tekan Lupa Password.'); return; }
+    setResetBusy(true);
+    try {
+      await sendPasswordResetEmail(auth, address);
+      setMessage('Jika alamat email terdaftar, tautan reset password akan dikirim. Periksa Kotak Masuk dan folder Spam.');
+    } catch (err) {
+      if (err?.code === 'auth/invalid-email') setError('Format alamat email tidak valid.');
+      else if (err?.code === 'auth/too-many-requests') setError('Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.');
+      else setError('Email reset belum dapat dikirim. Periksa koneksi dan pengaturan Firebase Authentication.');
+    } finally { setResetBusy(false); }
+  }
+  return <main className="login-wrap"><section className="login-card"><div className="brand-mark"><Heart size={25}/></div><p className="eyebrow">RUANG CERITA KITA</p><h1>OUR WEDDING</h1><p className="muted">Satu perjalanan, satu tujuan, menuju hari bahagia.</p><form onSubmit={submit} className="stack"><label>Email<input type="email" value={email} onChange={e=>{setEmail(e.target.value);setMessage('');setError('')}} required placeholder="email@example.com" autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Masukkan password" autoComplete="current-password"/></label>{error && <p className="error" role="alert">{error}</p>}{message && <p className="success-message" role="status">{message}</p>}<button className="primary" disabled={busy || resetBusy}>{busy ? 'Memeriksa…' : 'Masuk ke OUR WEDDING'}</button><button type="button" className="forgot-btn" onClick={resetPassword} disabled={busy || resetBusy}>{resetBusy ? 'Mengirim tautan…' : 'Lupa Password?'}</button></form><p className="tiny"><ShieldCheck size={14}/> Ruang pribadi yang hanya dapat diakses akun yang diizinkan.</p></section></main>;
 }
 
 function App() {
