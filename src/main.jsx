@@ -23,7 +23,7 @@ function Login() {
 function App() {
   const [user, setUser] = useState(null); const [authReady, setAuthReady] = useState(false); const [page, setPage] = useState('dashboard'); const [mobileOpen, setMobileOpen] = useState(false);
   const [transactions, setTransactions] = useState([]); const [tasks, setTasks] = useState([]); const [notes, setNotes] = useState([]); const [budgets, setBudgets] = useState([]); const [loading, setLoading] = useState(true); const [modal, setModal] = useState(''); const [notice, setNotice] = useState('');
-  useEffect(() => onAuthStateChanged(auth, u => { setUser(u); setAuthReady(true); }), []);
+  useEffect(() => { if (!auth) { setAuthReady(true); return; } return onAuthStateChanged(auth, u => { setUser(u); setAuthReady(true); }); }, []);
   useEffect(() => { if (!user) return; const unsubs = [
     onSnapshot(query(collection(db,'transactions'), orderBy('createdAt','desc')), s=>{setTransactions(s.docs.map(d=>({id:d.id,...d.data()})));setLoading(false);}),
     onSnapshot(query(collection(db,'tasks'), orderBy('createdAt','desc')), s=>setTasks(s.docs.map(d=>({id:d.id,...d.data()})))),
