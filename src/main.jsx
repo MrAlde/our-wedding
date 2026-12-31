@@ -28,7 +28,7 @@ function Login() {
     } catch (err) {
       if (err?.code === 'auth/invalid-email') setError('Format alamat email tidak valid.');
       else if (err?.code === 'auth/too-many-requests') setError('Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.');
-      else setError('Email reset belum dapat dikirim. Periksa koneksi dan pengaturan Firebase Authentication.');
+      else setError(`Email reset gagal (${err?.code || 'unknown'}). Periksa pengaturan Firebase Authentication.`);
     } finally { setResetBusy(false); }
   }
   return <main className="login-wrap"><section className="login-card"><div className="brand-mark"><Heart size={25}/></div><p className="eyebrow">RUANG CERITA KITA</p><h1>OUR WEDDING</h1><p className="muted">Satu perjalanan, satu tujuan, menuju hari bahagia.</p><form onSubmit={submit} className="stack"><label>Email<input type="email" value={email} onChange={e=>{setEmail(e.target.value);setMessage('');setError('')}} required placeholder="email@example.com" autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Masukkan password" autoComplete="current-password"/></label>{error && <p className="error" role="alert">{error}</p>}{message && <p className="success-message" role="status">{message}</p>}<button className="primary" disabled={busy || resetBusy}>{busy ? 'Memeriksa…' : 'Masuk ke OUR WEDDING'}</button><button type="button" className="forgot-btn" onClick={resetPassword} disabled={busy || resetBusy}>{resetBusy ? 'Mengirim tautan…' : 'Lupa Password?'}</button></form><p className="tiny"><ShieldCheck size={14}/> Ruang pribadi yang hanya dapat diakses akun yang diizinkan.</p></section></main>;
