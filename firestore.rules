@@ -1,12 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Ganti OWNER_UID dengan UID akun pemilik dari Firebase Authentication.
-    function isOwner() {
-      return request.auth != null && request.auth.uid == 'BGHnIEP73WfBRpykoaVKlyAFLwc2';
-    }
-    match /{document=**} {
-      allow read, write: if isOwner();
+    match /{group}/{id} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == 'BGHnIEP73WfBRpykoaVKlyAFLwc2'
+        && group in ['transactions', 'tasks', 'notes', 'budgets', 'activity_logs'];
     }
   }
 }
