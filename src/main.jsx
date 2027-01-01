@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { writeBatch, setDoc, addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { where, writeBatch, setDoc, addDoc, collection, deleteDoc, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db, firebaseConfigured } from './firebase';
 import { Heart, LayoutDashboard, Wallet, ReceiptText, CheckSquare, BookHeart, LogOut, Plus, ArrowDownLeft, ArrowUpRight, CalendarHeart, Menu, X, Trash2, Check, Clock3, Sparkles, ShieldCheck } from 'lucide-react';
 import './style.css';
@@ -10,9 +10,9 @@ const WEDDING_DATE = '2028-12-03';
 const money = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n || 0));
 const dateText = d => d ? new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Belum ditentukan';
 const menus = [
-  ['dashboard', 'Ringkasan', LayoutDashboard], ['transactions', 'Tabungan', Wallet], ['budget', 'Anggaran', ReceiptText], ['tasks', 'Persiapan', CheckSquare], ['notes', 'Catatan', BookHeart]
+  ['dashboard', 'Ringkasan', LayoutDashboard], ['transactions', 'Tabungan', Wallet], ['budget', 'Anggaran', ReceiptText], ['tasks', 'Persiapan', CheckSquare], ['notes', 'Catatan', BookHeart], ['story','Cerita Kita',Heart]
 ];
-const categories = ['Tempat & gedung', 'Catering', 'Dekorasi', 'Pakaian', 'Cincin', 'Foto & video', 'Rias & makeup', 'Administrasi', 'Transportasi', 'Lainnya'];
+const categories = ['Tempat & gedung', 'Catering', 'Dekorasi', 'Pakaian', 'Cincin', 'Foto & video', 'Rias & makeup', 'Administrasi', 'Transportasi', 'Mahar', 'Undangan & souvenir', 'Honeymoon', 'Lainnya'];
 
 function authError(err) {
   const code = err?.code || '';
@@ -118,7 +118,7 @@ function Cover(){
     const stops=photos.map((_,i)=>onSnapshot(doc(db,'notes','wedding-photo-'+i),s=>setPhotos(old=>old.map((v,j)=>j===i?s.data()?.image||null:v)),()=>setError(true)));
     return ()=>stops.forEach(stop=>stop());
   },[]);
-  return <><section className="hero romance"><div className="scene">{photos[0]?<img src={photos[0]} alt="Aldi dan Mia"/>:<Night/>}</div><div className="hero-copy"><p className="eyebrow light">OUR JOURNEY TO FOREVER</p><h1>Aldi <em>&amp;</em> Mia</h1><div className="hero-date"><CalendarHeart size={17}/> Minggu, 3 Desember 2028 · WIB</div><Clock/></div></section>
+  return <><section className="hero romance"><div className="glints" aria-hidden="true">{Array.from({length:12},(_,i)=><i key={i} style={{left:(5+i*31%90)+"%",top:(7+i*43%82)+"%",animationDelay:-i*.7+"s"}}>✦</i>)}</div><div className="scene">{photos[0]?<img src={photos[0]} alt="Aldi dan Mia"/>:<Night/>}</div><div className="hero-copy"><p className="eyebrow light">OUR JOURNEY TO FOREVER</p><h1>Aldi <em>&amp;</em> Mia</h1><div className="hero-date"><CalendarHeart size={17}/> Minggu, 3 Desember 2028 · WIB</div><Clock/></div></section>
   <div className="gallery-slot">{error?<p>Galeri gagal dimuat. Muat ulang halaman.</p>:<Album photos={photos}/>}</div></>
 }
 
@@ -172,10 +172,26 @@ function App() {
   }, [user]);
   const deposits = transactions.filter(t=>t.kind==='deposit').reduce((a,t)=>a+Number(t.amount||0),0);
   const expenses = transactions.filter(t=>t.kind==='expense').reduce((a,t)=>a+Number(t.amount||0),0);
-  const balance = deposits-expenses; const target = Number(budgets.find(b=>b.id==='wedding-target')?.amount || 0); const progress = target ? Math.max(0, Math.min(100, Math.round(balance/target*100))) : 0;
+  const balance = deposits-expenses; const target = Number(budgets.find(b=>b.id==='wedding-target')?.amount || 0); const progress = target ? Math.max(0, Math.min(100, Math.floor(balance/target*100))) : 0;
   const remainingDays = Math.max(0, Math.ceil((new Date(`${WEDDING_DATE}T00:00:00`).getTime()-new Date().setHours(0,0,0,0))/86400000));
   const showNotice = msg => { setNotice(msg); setTimeout(()=>setNotice(''),2800); };
-  async function addTransaction(data) { const batch=writeBatch(db); batch.set(doc(collection(db,'transactions')), {...data, amount:Number(data.amount), createdAt:serverTimestamp()}); batch.set(doc(collection(db,'activity_logs')),{action:'transaction_added',detail:`${data.kind}: ${data.description}`,amount:Number(data.amount),createdAt:serverTimestamp()}); await batch.commit(); setModal(''); showNotice('Transaksi berhasil disimpan.'); }
+  const [draft,setDraft]=useState({});
+  function openTransaction(item={}){
+    setDraft(item);
+    setModal('transaction');
+  }
+  async function changeTransaction(data,original=draft){
+    const batch=writeBatch(db);
+    const ref=original.id?doc(db,'transactions',original.id):doc(collection(db,'transactions'));
+    const stamp=serverTimestamp();
+    const values=data?{...data,amount:Number(data.amount)}:original;
+    if(!data)batch.delete(ref);
+    else if(original.id)batch.update(ref,{...values,updatedAt:stamp});
+    else batch.set(ref,{...values,createdAt:stamp});
+    batch.set(doc(collection(db,'activity_logs')),{action:!data?'transaction_deleted':original.id?'transaction_updated':'transaction_added',transactionId:ref.id,detail:values.kind+': '+values.description,amount:values.amount,createdAt:stamp});
+    await batch.commit();
+    setModal('');setDraft({});showNotice(data?'Transaksi disimpan.':'Transaksi dihapus.');
+  }
   async function addTask(title) { await addDoc(collection(db,'tasks'),{title,done:false,createdAt:serverTimestamp()}); showNotice('Checklist ditambahkan.'); }
   async function toggleTask(task) { await updateDoc(doc(db,'tasks',task.id),{done:!task.done,updatedAt:serverTimestamp()}); }
   async function removeTask(task) { await deleteDoc(doc(db,'tasks',task.id)); }
@@ -189,21 +205,22 @@ function App() {
   <main className="main-area"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div><p className="eyebrow">CATATAN PERJALANAN KITA</p><h2>{menus.find(m=>m[0]===page)?.[1] || 'Ringkasan'}</h2></div><div className="top-heart"><Heart size={18}/><span>Aldi &amp; Mia</span></div></header>
   {syncError ? <div role="alert">{syncError} <button onClick={()=>location.reload()}>Coba lagi</button> <button onClick={()=>signOut(auth)}>Keluar</button></div> : loading ? <div className="center-state">Memuat data…</div> : <>
   {page==='dashboard' && <Dashboard balance={balance} deposits={deposits} expenses={expenses} target={target} progress={progress} days={remainingDays} tasks={tasks} transactions={transactions} onPage={setPage} onTarget={()=>setModal('target')}/>}
-  {page==='transactions' && <Transactions transactions={transactions} onAdd={()=>setModal('transaction')}/>}
-  {page==='budget' && <Budget budgets={budgets} transactions={transactions} target={target} onTarget={()=>setModal('target')}/>}
+  {page==='transactions' && <Transactions transactions={transactions} onAdd={()=>openTransaction()} onEdit={openTransaction} onDelete={protect(item=>changeTransaction(null,item))}/>}
+  {page==='budget' && <Budget onPay={openTransaction} protect={protect} budgets={budgets} transactions={transactions} target={target} onTarget={()=>setModal('target')}/>}
+  {page==='story' && <Story protect={protect}/>}
   {page==='tasks' && <Tasks tasks={tasks} onAdd={protect(addTask)} onToggle={protect(toggleTask)} onRemove={protect(removeTask)}/>}
   {page==='notes' && <Notes notes={notes} onAdd={()=>setModal('note')}/>}
   </>}
   <footer>OUR WEDDING <span>•</span> Dibangun dengan cinta, direncanakan bersama.</footer></main>
   {notice && <div className="toast">{notice}</div>}
-  {modal==='transaction' && <TransactionModal onClose={()=>setModal('')} onSave={protect(addTransaction)}/>}
+  {modal==='transaction' && <TransactionModal initial={draft} onClose={()=>setModal('')} onSave={protect(changeTransaction)}/>}
   {modal==='note' && <NoteModal onClose={()=>setModal('')} onSave={protect(addNote)}/>}
   {modal==='target' && <TargetModal current={target} onClose={()=>setModal('')} onSave={protect(saveTarget)}/>}
   </div>;
 }
 
 function SetupNotice(){return <main className="login-wrap"><section className="login-card setup-card"><div className="brand-mark"><Heart/></div><h1>OUR WEDDING</h1><h2>Konfigurasi Firebase belum lengkap</h2><p className="muted">Salin <b>.env.example</b> menjadi <b>.env.local</b>, lalu isi konfigurasi aplikasi web dari Firebase Console. Panduan lengkap tersedia di README.</p><div className="setup-steps"><span>1. Buat proyek Firebase</span><span>2. Aktifkan Authentication Email/Password dan Firestore</span><span>3. Isi variabel VITE_FIREBASE_*</span><span>4. Terapkan firestore.rules sebelum digunakan</span></div></section></main>}
-function Dashboard({balance,deposits,expenses,target,progress,days,tasks,transactions,onPage,onTarget}) {const done=tasks.filter(t=>t.done).length;return <div className="content wedding"><Cover/>
+function Dashboard({balance,deposits,expenses,target,progress,days,tasks,transactions,onPage,onTarget}) {const done=tasks.filter(t=>t.done).length;return <div className="content wedding"><Cover/><Profiles/><Planner target={target} balance={balance} progress={progress} onTarget={onTarget}/>
   <div className="section-heading"><div><p className="eyebrow">PERJALANAN KITA</p><h3>Ringkasan persiapan</h3></div><span className="live-tag">03 · 12 · 2028</span></div>
   <div className="stat-grid"><Stat label="Tabungan tersedia" value={<Amount value={balance}/>} icon={Wallet} tone="gold"/><Stat label="Total setoran" value={money(deposits)} icon={ArrowDownLeft} tone="green"/><Stat label="Total pengeluaran" value={money(expenses)} icon={ArrowUpRight} tone="rose"/></div>
   <Trends transactions={transactions}/>
@@ -212,14 +229,108 @@ function Dashboard({balance,deposits,expenses,target,progress,days,tasks,transac
   <section className="panel recent-panel"><div className="panel-head"><div><p className="eyebrow">CATATAN TERBARU</p><h3>Aktivitas tabungan</h3></div><button className="text-btn" onClick={()=>onPage('transactions')}>Lihat riwayat</button></div>{transactions.slice(0,4).length?transactions.slice(0,4).map(t=><TransactionRow key={t.id} t={t}/>):<div className="empty-state">Belum ada transaksi. Mulai catat setoran pertama kalian.</div>}</section></div>}
 function Stat({label,value,icon:Icon,tone}){return <div className="stat-card"><div className={`stat-icon ${tone}`}><Icon size={19}/></div><span>{label}</span><b>{value}</b></div>}
 function TransactionRow({t}){return <div className="transaction-row"><div className={`transaction-icon ${t.kind}`} >{t.kind==='deposit'?<ArrowDownLeft size={18}/>:<ArrowUpRight size={18}/>}</div><div className="transaction-info"><b>{t.description}</b><span>{t.contributor||'Bersama'}{t.category?` • ${t.category}`:''}</span></div><strong className={t.kind==='deposit'?'positive':'negative'}>{t.kind==='deposit'?'+':'−'}{money(t.amount)}</strong></div>}
-function Transactions({transactions,onAdd}){return <div className="content"><div className="page-intro"><div><p className="eyebrow">TRANSPARAN & TERCATAT</p><h3>Tabungan bersama</h3><p>Catat setiap setoran dan pengeluaran agar perjalanan dana tetap jelas.</p></div><button className="primary add-btn" onClick={onAdd}><Plus size={17}/> Tambah transaksi</button></div><section className="panel">{transactions.length?transactions.map(t=><TransactionRow key={t.id} t={t}/>):<div className="empty-state">Belum ada transaksi. Tambahkan setoran atau pengeluaran pertama.</div>}</section></div>}
-function Budget({budgets,transactions,target,onTarget}){const spends=transactions.filter(t=>t.kind==='expense').reduce((a,t)=>{a[t.category||'Lainnya']=(a[t.category||'Lainnya']||0)+Number(t.amount||0);return a;},{});return <div className="content"><div className="page-intro"><div><p className="eyebrow">RENCANA DANA</p><h3>Anggaran pernikahan</h3><p>Pantau target dana dan pengeluaran berdasarkan kategori.</p></div><button className="primary add-btn" onClick={onTarget}>Atur target dana</button></div><section className="panel budget-total"><span>Target dana keseluruhan</span><b>{target?money(target):'Belum ditentukan'}</b><small>Pengeluaran tercatat: {money(Object.values(spends).reduce((a,b)=>a+b,0))}</small></section><section className="budget-grid">{categories.map(c=><div className="panel budget-card" key={c}><span>{c}</span><b>{money(spends[c]||0)}</b><small>Pengeluaran tercatat</small></div>)}</section></div>}
+function Transactions({transactions,onAdd,onEdit,onDelete}){return <div className="content"><div className="page-intro"><div><p className="eyebrow">TRANSPARAN & TERCATAT</p><h3>Tabungan bersama</h3><p>Catat setiap setoran dan pengeluaran agar perjalanan dana tetap jelas.</p></div><button className="primary add-btn" onClick={onAdd}><Plus size={17}/> Tambah transaksi</button></div><section className="panel">{transactions.length?transactions.map(t=><div className="ledger" key={t.id}><TransactionRow t={t}/><div><time>{t.createdAt?.toDate?.().toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})}</time><button className="text-btn" onClick={()=>onEdit(t)}>Edit</button><button className="text-btn" onClick={()=>{if(confirm('Hapus '+t.description+' ('+money(t.amount)+')? Saldo akan dihitung ulang.'))onDelete(t)}}>Hapus</button></div></div>):<div className="empty-state">Belum ada transaksi. Tambahkan setoran atau pengeluaran pertama.</div>}</section></div>}
+function todayWIB(){
+  return new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+}
+function savingPlan(target,balance,date){
+  const month=d=>Number(d.slice(0,4))*12+Number(d.slice(5,7));
+  const months=date>=WEDDING_DATE?0:Math.max(1,month(WEDDING_DATE)-month(date));
+  const gap=Math.max(0,target-balance);
+  const monthly=months?Math.ceil(gap/months):0;
+  return {months,gap,monthly};
+}
+function Planner({target,balance,onTarget,progress}){
+  const [date,setDate]=useState(todayWIB);
+  useEffect(()=>{const timer=setInterval(()=>setDate(todayWIB()),30000);return ()=>clearInterval(timer)},[]);
+  const {months,gap,monthly}=savingPlan(target,balance,date);
+  return <section className="royal">
+    <div className="dial" style={{'--filled':progress+'%'}}><b>{progress}%</b></div>
+    <div><p className="eyebrow">RENCANA TABUNGAN</p>
+    <h3>{!target?'Tentukan target saldo':!gap?'Target saldo tercapai':!months?'Tanggal target sudah tiba':money(monthly)+' / bulan'}</h3>
+    {target>0&&gap>0&&<p>Kurang {money(gap)} dari target saldo. {months>0&&<>Dibagi {months} kali, mulai bulan ini {date.slice(0,7)==='2028-12'?'sebelum hari H':'hingga November 2028'}. Pengeluaran mengurangi saldo.</>}</p>}
+    {monthly>0&&<p>Jika dibagi rata · Aldi {money(Math.ceil(monthly/2))} · Mia {money(Math.floor(monthly/2))}</p>}
+    </div><button className="secondary" onClick={onTarget}>Atur target</button>
+  </section>
+}
+function Profiles(){
+  const [pictures,set]=useState({});
+  const [busy,lock]=useState(false);
+  useEffect(()=>{
+    const stops=['Aldi','Mia'].map(name=>onSnapshot(doc(db,'notes','portrait-'+name),s=>set(prev=>({...prev,[name]:s.data()?.image||''})),()=>set(prev=>({...prev,[name]:null}))));
+    return ()=>stops.forEach(f=>f());
+  },[]);
+  async function save(name,file){
+    const ref=doc(db,'notes','portrait-'+name);
+    lock(true);
+    try{
+      if(!file){if(confirm('Hapus foto profil '+name+'?'))await deleteDoc(ref);return}
+      if(file.size>15000000)throw Error();
+      const img=await createImageBitmap(file);
+      const size=Math.min(img.width,img.height);
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=360;
+      canvas.getContext('2d').drawImage(img,(img.width-size)/2,(img.height-size)/2,size,size,0,0,360,360);
+      img.close();
+      await setDoc(ref,{image:canvas.toDataURL('image/jpeg',.86)});
+    }catch{alert('Foto gagal disimpan. Periksa koneksi dan gunakan JPG atau PNG di bawah 15 MB.')}
+    finally{lock(false)}
+  }
+  return <div className="portraits">{['Aldi','Mia'].map(name=><div key={name}><label>
+    {pictures[name]?<img src={pictures[name]} alt=""/>:name[0]}
+    <input type="file" aria-label={'Pilih foto '+name} accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e=>{const file=e.target.files[0];e.target.value='';if(file)save(name,file)}}/>
+    </label><span>{name}<small>{pictures[name]===null?'Gagal dimuat':busy?'Menyimpan…':pictures[name]?'Ganti foto':'Pilih foto'}</small></span>
+    {pictures[name]&&<button aria-label={'Hapus foto '+name} onClick={()=>save(name)} disabled={busy}><X size={14}/></button>}</div>)}</div>
+}
+function Story({protect}){
+  const [events,set]=useState([]),[error,fail]=useState(false),[draft,edit]=useState(null);
+  useEffect(()=>onSnapshot(query(collection(db,'notes'),where('type','==','milestone')),s=>set(s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.date.localeCompare(b.date))),()=>fail(true)),[]);
+  const save=protect(async e=>{
+    const data={...Object.fromEntries(new FormData(e.currentTarget)),type:'milestone'};
+    if(draft.id)await updateDoc(doc(db,'notes',draft.id),data);
+    else await addDoc(collection(db,'notes'),data);
+    edit(null);
+  });
+  return <div className="content"><div className="page-intro"><div><p className="eyebrow">ALDI &amp; MIA</p><h3>Perjalanan cinta kita</h3><p>Simpan momen kecil dan hari besar dalam satu cerita.</p></div>
+    <button className="primary" onClick={()=>edit({})}>Tambah momen</button></div>
+    {error?<p role="alert">Cerita gagal dimuat.</p>:!events.length&&<p>Mulai dari hari pertama kalian bertemu.</p>}
+    <div className="timeline">{events.map(item=><article className="panel" key={item.id}><time>{dateText(item.date)}</time><h3>{item.title}</h3><p>{item.body}</p><button className="text-btn" onClick={()=>edit(item)}>Edit</button> <button className="text-btn" onClick={()=>confirm('Hapus momen ini?')&&protect(()=>deleteDoc(doc(db,'notes',item.id)))()}>Hapus</button></article>)}</div>
+    {draft&&<ModalShell title="Momen kita" onClose={()=>edit(null)}><form className="stack" onSubmit={e=>{e.preventDefault();save(e)}}><label>Tanggal<input required type="date" name="date" defaultValue={draft.date||todayWIB()}/></label><label>Judul<input name="title" required pattern=".*[^ ].*" maxLength="120" defaultValue={draft.title}/></label><label>Cerita<textarea name="body" rows="5" maxLength="5000" defaultValue={draft.body}/></label><button className="primary">Simpan momen</button></form></ModalShell>}
+  </div>
+}
+function Budget({budgets,transactions,target,onTarget,onPay,protect}){
+  const [draft,edit]=useState(null);
+  const rows=categories.map(name=>{
+    const plan=budgets.find(b=>b.id==='plan-'+name);
+    const estimate=Number(plan?.estimate||0);
+    const paid=transactions.filter(t=>t.kind==='expense'&&(t.category||'Lainnya')===name).reduce((sum,t)=>sum+Number(t.amount),0);
+    return {name,estimate,paid,due:plan?.due||'',left:estimate-paid};
+  });
+  const total=rows.reduce((sum,r)=>sum+r.estimate,0);
+  const save=protect(async e=>{
+    const values=new FormData(e.currentTarget);
+    await setDoc(doc(db,'budgets','plan-'+draft.name),{estimate:Number(values.get('estimate')),due:values.get('due')});
+    edit(null);
+  });
+  return <div className="content"><div className="page-intro"><div><p className="eyebrow">ANGGARAN PERNIKAHAN</p><h3>Estimasi {money(total)}</h3><p>Target saldo {money(target)} · Total dibayar {money(rows.reduce((sum,r)=>sum+r.paid,0))}</p><p>DP dan pelunasan otomatis masuk ke pengeluaran. Catat sekali saja.</p></div><button className="primary" onClick={onTarget}>Atur target</button></div>
+    <div className="plans">{rows.map(r=><section className="panel" key={r.name}><div className="panel-head"><h3>{r.name}</h3><button className="text-btn" onClick={()=>edit(r)}>Atur</button></div>
+      <p>Estimasi <b>{r.estimate?money(r.estimate):'Belum diatur'}</b></p><p>Dibayar <b>{money(r.paid)}</b></p>
+      <strong>{!r.estimate?'Belum ada estimasi':r.left<0?'Lebih '+money(-r.left):!r.left?'Lunas':'Sisa '+money(r.left)}</strong>
+      {r.due&&r.left>0&&<p>{r.due<todayWIB()?'Lewat tempo':'Jatuh tempo'} · {dateText(r.due)}</p>}
+      <button className="secondary" onClick={()=>onPay({kind:'expense',category:r.name,description:'Pembayaran '+r.name})}>Catat pembayaran</button></section>)}</div>
+    {draft&&<ModalShell title={draft.name} onClose={()=>edit(null)}><form className="stack" onSubmit={e=>{e.preventDefault();save(e)}}><label>Estimasi (Rp)<input name="estimate" type="number" min="0" required defaultValue={draft.estimate||''}/></label><label>Jatuh tempo<input name="due" type="date" defaultValue={draft.due}/></label><button className="primary">Simpan anggaran</button></form></ModalShell>}
+  </div>
+}
+
 function Tasks({tasks,onAdd,onToggle,onRemove}){const [title,setTitle]=useState('');return <div className="content"><div className="page-intro"><div><p className="eyebrow">SATU PER SATU KITA SIAPKAN</p><h3>Checklist persiapan</h3><p>Centang setiap hal yang sudah selesai.</p></div></div><form className="add-task" onSubmit={e=>{e.preventDefault();if(title.trim()){onAdd(title.trim()).then(ok=>{if(ok)setTitle(current=>current===title?'':current)})}}}><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Tambahkan persiapan baru…"/><button className="primary"><Plus size={17}/> Tambah</button></form><section className="panel task-list">{tasks.length?tasks.map(t=><div className="task-row" key={t.id}><button className={`task-check ${t.done?'checked':''}`} onClick={()=>onToggle(t)}>{t.done&&<Check size={15}/>}</button><span className={t.done?'completed':''}>{t.title}</span><button className="icon-btn danger" onClick={()=>onRemove(t)} aria-label="Hapus checklist"><Trash2 size={16}/></button></div>):<div className="empty-state">Belum ada checklist. Tambahkan persiapan pertama kalian.</div>}</section></div>}
 function Notes({notes,onAdd}){return <div className="content"><div className="page-intro"><div><p className="eyebrow">HAL-HAL KECIL YANG BERARTI</p><h3>Catatan pasangan</h3><p>Simpan ide, kesepakatan, dan hal yang ingin kalian ingat.</p></div><button className="primary add-btn" onClick={onAdd}><Plus size={17}/> Tulis catatan</button></div><div className="notes-grid">{notes.map(n=><article className="panel note-card" key={n.id}><div className="note-heart">♡</div><h4>{n.title}</h4><p>{n.body}</p></article>)}{!notes.length&&<div className="panel empty-state">Belum ada catatan. Simpan ide pertama kalian di sini.</div>}</div></div>}
 function ModalShell({title,children,onClose}){return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="modal"><div className="modal-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose}><X/></button></div>{children}</section></div>}
-function TransactionModal({onClose,onSave}){const [kind,setKind]=useState('deposit'),[amount,setAmount]=useState(''),[description,setDescription]=useState(''),[contributor,setContributor]=useState(''),[category,setCategory]=useState('');return <ModalShell title="Tambah transaksi" onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave({kind,amount,description:description.trim(),contributor:contributor.trim(),category:kind==='expense'?category:''})}}><div className="segmented"><button type="button" className={kind==='deposit'?'selected':''} onClick={()=>setKind('deposit')}>Setoran</button><button type="button" className={kind==='expense'?'selected':''} onClick={()=>setKind('expense')}>Pengeluaran</button></div><label>Nominal (IDR)<input type="number" min="1" step="1" required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Contoh: 500000"/></label><label>Keterangan<input required value={description} onChange={e=>setDescription(e.target.value)} placeholder="Contoh: Setoran tabungan bulan ini"/></label><label>Atas nama<input value={contributor} onChange={e=>setContributor(e.target.value)} list="partners" placeholder="Aldi, Mia, atau Bersama"/><datalist id="partners"><option value="Aldi"/><option value="Mia"/><option value="Bersama"/></datalist></label>{kind==='expense'&&<label>Kategori<select value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Pilih kategori</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}<div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan transaksi</button></div></form></ModalShell>}
+function TransactionModal({initial,onClose,onSave}){
+  const [kind,setKind]=useState(initial.kind||'deposit'),[amount,setAmount]=useState(initial.amount||''),[description,setDescription]=useState(initial.description||''),[contributor,setContributor]=useState(initial.contributor||''),[category,setCategory]=useState(initial.category||'');
+  return <ModalShell title={initial.id?'Edit transaksi':'Tambah transaksi'} onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave({kind,amount,description:description.trim(),contributor:contributor.trim(),category:kind==='expense'?category:''})}}><div className="segmented"><button type="button" className={kind==='deposit'?'selected':''} onClick={()=>setKind('deposit')}>Setoran</button><button type="button" className={kind==='expense'?'selected':''} onClick={()=>setKind('expense')}>Pengeluaran</button></div><label>Nominal (IDR)<input type="number" min="1" step="1" required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Contoh: 500000"/></label><label>Keterangan<input required value={description} onChange={e=>setDescription(e.target.value)} placeholder="Contoh: Setoran tabungan bulan ini"/></label><label>Atas nama<input value={contributor} onChange={e=>setContributor(e.target.value)} list="partners" placeholder="Aldi, Mia, atau Bersama"/><datalist id="partners"><option value="Aldi"/><option value="Mia"/><option value="Bersama"/></datalist></label>{kind==='expense'&&<label>Kategori<select value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Pilih kategori</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}<div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan transaksi</button></div></form></ModalShell>}
 function NoteModal({onClose,onSave}){const [title,setTitle]=useState(''),[body,setBody]=useState('');return <ModalShell title="Catatan baru" onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave(title.trim(),body.trim())}}><label>Judul<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Contoh: Ide dekorasi"/></label><label>Isi catatan<textarea required rows="5" value={body} onChange={e=>setBody(e.target.value)} placeholder="Tulis ide atau kesepakatan kalian…"/></label><div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan catatan</button></div></form></ModalShell>}
 function TargetModal({current,onClose,onSave}){const [amount,setAmount]=useState(current?String(current):'');return <ModalShell title="Target dana pernikahan" onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave(amount)}}><p className="muted">Tentukan total dana yang ingin kalian kumpulkan bersama.</p><label>Target dana (IDR)<input type="number" min="1" step="1" required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Contoh: 100000000"/></label><div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan target</button></div></form></ModalShell>}
 
 createRoot(document.getElementById('root')).render(<App/>);
+
 
