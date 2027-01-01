@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Check application build
+        run: npm run build
       - name: Verify Firebase web configuration
         run: |
           node --input-type=module <<'NODE'
@@ -37,7 +39,7 @@ jobs:
             try {
               const res = await fetch('https://identitytoolkit.googleapis.com/v1/projects?key=' + key, {headers:{Referer:'https://mralde.github.io/our-wedding/'},signal:AbortSignal.timeout(12000)});
               const data = await res.json();
-              if (res.ok && String(data.projectId)==='184791000528') {verified=key;break;}
+              if (res.ok && [project,'184791000528'].includes(String(data.projectId))) {verified=key;break;}
               console.log('Auth verification failed',res.status);
             } catch { console.log('Auth service unavailable'); }
           }
