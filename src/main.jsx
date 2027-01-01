@@ -25,6 +25,103 @@ function authError(err) {
   return 'Permintaan gagal (' + (code || 'unknown') + ').';
 }
 
+function Night(){
+  return <svg className="night" viewBox="0 0 600 720" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1"><stop stopColor="#350e23"/><stop offset=".55" stopColor="#8c3044"/><stop offset=".8" stopColor="#f2a178"/><stop offset="1" stopColor="#682037"/></linearGradient>
+      <radialGradient id="glow"><stop stopColor="#ffe6aa"/><stop offset="1" stopColor="#ffc286" stopOpacity="0"/></radialGradient>
+      <path id="leaf" d="M0 0 Q-30 -18 -10 -52 Q12 -20 0 0" fill="#c69266" stroke="#fbd7a0" strokeWidth=".7"/>
+      <g id="vine"><path d="M0 0 Q100 -160 28 -358" fill="none" stroke="#e6b589" strokeWidth="2"/>{Array.from({length:13},(_,i)=><g key={i} transform={'translate('+(200*i/13-172*(i/13)**2)+' '+(-320*i/13-38*(i/13)**2)+') rotate('+(28-i*3+(i%2?63:-29))+') scale('+(1-i*.036)+')'}><use href="#leaf"/><path d="M0 0L-10 -45" stroke="#824335"/></g>)}</g>
+    </defs>
+    <rect width="600" height="720" fill="url(#sky)"/>
+    <circle cx="300" cy="509" r="204" fill="url(#glow)"/>
+    {Array.from({length:106},(_,i)=><circle key={i} fill="#ffe6ba" cx={i*137%600} cy={i*i*17%490} r={i%5*.32+.35} opacity={.28+i%7*.1}/>)}
+    <path d="M0 520Q80 450 174 511T380 510T600 464V720H0" fill="#9e4653"/>
+    <path d="M0 493Q80 487 168 542T450 525L600 500V720H0" fill="#72283b"/>
+    <path d="M0 556H600V720H0" fill="#bc6360"/>
+    {Array.from({length:42},(_,i)=><path key={i} d={'M'+(278+(i*43%100-50)*(.7+i*.05))+' '+(558+i*2.7)+'h'+(16+i*17%50)} stroke="#ffcb8e" opacity=".62"/>)}
+    <circle cx="300" cy="463" r="64" fill="#ffe3ad"/>
+    <g fill="#310f20">
+      <path d="M0 525Q110 621 265 605T600 540V720H0"/>
+      <path d="M276 459q-11-24 8-26q17-1 15 14l4 6-5 1q1 9-7 9l-1 8 12 8 2 52-7 7 1 75h-13l-5-65-5 65h-14l3-80-6-1 4-51 16-13z"/>
+      <path d="M311 474q-7 1-7-9l-4-2 4-7q2-16 18-12 15 4 9 21l-7 8 12 11-6 32q8 35 75 92l-110 6q10-53 16-99l-5-21-14-7-10-18 5-3 13 14 11 1z"/>
+    </g>
+    <path d="M327 452Q368 474 374 521T470 590Q387 589 350 520L324 462" fill="#ffdbbc" opacity=".43"/>
+    <g opacity=".8"><use href="#vine" transform="translate(24 720) rotate(-7)"/><use href="#vine" transform="translate(575 720) scale(-1 1) rotate(-7)"/></g>
+  </svg>
+}
+function Forever(){
+  return <><Night/>{Array.from({length:10},(_,i)=><i key={i} className="petal" style={{left:(i*37%96)+'%',animationDelay:-i*2.3+'s',animationDuration:10+i%6+'s'}}/>)}<div className="vow"><span>OUR JOURNEY TO FOREVER</span><strong>Aldi <em>&amp;</em> Mia</strong><small>03　✧　12　✧　2028</small></div></>
+}
+function Clock(){
+  const [now,tick]=useState(Date.now);
+  useEffect(()=>{const id=setInterval(()=>tick(Date.now()),1000);return ()=>clearInterval(id)},[]);
+  const n=Math.max(0,Math.floor((Date.parse(WEDDING_DATE+'T00:00:00+07:00')-now)/1000));
+  return n ? <div className="clock">{['Hari','Jam','Menit','Detik'].map((name,i)=><div key={name}><b>{String([Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)%60,n%60][i]).padStart(2,'0')}</b>{name}</div>)}</div>:<p>Hari bahagia kita telah tiba ♡</p>
+}
+function Amount({value}){
+  const [v,set]=useState(value);
+  useEffect(()=>{
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){set(value);return}
+    let id; const start=performance.now();
+    function frame(t){const k=Math.min(1,Math.max(0,(t-start)/700));set(Math.round(value*(1-(1-k)**3)));if(k<1)id=requestAnimationFrame(frame)}
+    id=requestAnimationFrame(frame);return ()=>cancelAnimationFrame(id)
+  },[value]);
+  return money(v)
+}
+function Trends({transactions}){
+  const start=new Date();
+  const months=Array.from({length:6},(_,i)=>new Date(start.getFullYear(),start.getMonth()-5+i,1));
+  const totals=[0,0,0], bars=months.map(()=>0);
+  for(const t of transactions){
+    const date=t.createdAt?.toDate?.();
+    const amount=Number(t.amount)||0;
+    if(t.kind==='deposit'){
+      const name=String(t.contributor||'').trim().toLowerCase();
+      totals[name==='aldi'?0:name==='mia'?1:2]+=amount;
+    }
+    if(date)months.forEach((m,i)=>{if(date<new Date(m.getFullYear(),m.getMonth()+1,1))bars[i]+=t.kind==='deposit'?amount:-amount});
+  }
+  const sum=totals.reduce((a,b)=>a+b,0),peak=Math.max(1,...bars.map(Math.abs));
+  const [index,select]=useState(5);
+  return <div className="dashboard-grid insights"><section className="panel"><p className="eyebrow">SALDO BULANAN</p><h3>{months[index].toLocaleString('id-ID',{month:'long',year:'numeric'})} · {money(bars[index])}</h3>
+    <div className="chart">{months.map((m,i)=><button key={i} aria-pressed={i===index} onClick={()=>select(i)} title={money(bars[i])}><i style={{height:Math.max(3,Math.abs(bars[i])*84/peak),background:bars[i]<0?'#b84638':undefined}}/>{m.toLocaleString('id-ID',{month:'short'})}</button>)}</div></section>
+    <section className="panel"><p className="eyebrow">KONTRIBUSI SETORAN</p><h3>Tabungan kita</h3>{['Aldi','Mia','Bersama / lainnya'].map((name,i)=>{const pct=sum?100*totals[i]/sum:0;return <div className="share" key={name}>{name}<span>{money(totals[i])} · {+pct.toFixed(1)}%</span><div className="progress-track"><div style={{width:pct+'%'}}/></div></div>})}</section></div>
+}
+function Album({photos}){
+  const [busy,setBusy]=useState(false);
+  const [view,setView]=useState(null);
+  async function change(i,file){
+    const ref=doc(db,'notes','wedding-photo-'+i);
+    setBusy(true);
+    try{
+      if(!file){if(confirm('Hapus foto ini dari galeri bersama?'))await deleteDoc(ref);return}
+      if(file.size>15000000)throw Error();
+      const img=await createImageBitmap(file);
+      const c=document.createElement('canvas'),scale=Math.min(1,1000/Math.max(img.width,img.height));
+      c.width=Math.max(1,img.width*scale);c.height=Math.max(1,img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();
+      const image=c.toDataURL('image/jpeg',.78);
+      if(image.length>950000)throw Error();
+      await setDoc(ref,{image,uploadedAt:serverTimestamp()});
+    }catch{alert('Perubahan gagal. Periksa koneksi dan gunakan foto JPG atau PNG di bawah 15 MB.')}
+    finally{setBusy(false)}
+  }
+  return <section className="panel album"><p className="eyebrow">ALBUM PRIBADI</p><h3>Kenangan kita</h3><p>Foto pertama menjadi sampul di dashboard kalian. Foto disimpan dalam ukuran kecil.</p>
+    <div>{photos.map((src,i)=><div key={i}>{src?<><button onClick={()=>setView(src)}><img alt={'Kenangan '+(i+1)} src={src}/></button><button disabled={busy} className="erase" aria-label="Hapus foto" onClick={()=>change(i,null)}><Trash2 size={15}/></button></>:<label><Plus/>{busy?'Menyimpan…':i?'Tambah foto':'Foto sampul'}<input type="file" disabled={busy} accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files[0];e.target.value='';if(f)change(i,f)}}/></label>}</div>)}</div>
+    {view&&<ModalShell title="Kenangan kita" onClose={()=>setView(null)}><img alt="Kenangan kita" style={{width:'100%'}} src={view}/></ModalShell>}</section>
+}
+function Cover(){
+  const [photos,setPhotos]=useState(Array(6).fill(null));
+  const [error,setError]=useState(false);
+  useEffect(()=>{
+    const stops=photos.map((_,i)=>onSnapshot(doc(db,'notes','wedding-photo-'+i),s=>setPhotos(old=>old.map((v,j)=>j===i?s.data()?.image||null:v)),()=>setError(true)));
+    return ()=>stops.forEach(stop=>stop());
+  },[]);
+  return <><section className="hero romance"><div className="scene">{photos[0]?<img src={photos[0]} alt="Aldi dan Mia"/>:<Night/>}</div><div className="hero-copy"><p className="eyebrow light">OUR JOURNEY TO FOREVER</p><h1>Aldi <em>&amp;</em> Mia</h1><div className="hero-date"><CalendarHeart size={17}/> Minggu, 3 Desember 2028 · WIB</div><Clock/></div></section>
+  <div className="gallery-slot">{error?<p>Galeri gagal dimuat. Muat ulang halaman.</p>:<Album photos={photos}/>}</div></>
+}
+
 function Login() {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [busy, setBusy] = useState(false); const [resetBusy, setResetBusy] = useState(false); const [error, setError] = useState(''); const [message, setMessage] = useState('');
   async function submit(e) { e.preventDefault(); setBusy(true); setError(''); setMessage(''); try { await signInWithEmailAndPassword(auth, email.trim(), password); } catch (err) { setError(authError(err)); } finally { setBusy(false); } }
@@ -40,7 +137,7 @@ function Login() {
       setError(authError(err));
     } finally { setResetBusy(false); }
   }
-  return <main className="login-wrap"><section className="login-card"><div className="brand-mark"><Heart size={25}/></div><p className="eyebrow">RUANG CERITA KITA</p><h1>OUR WEDDING</h1><p className="muted">Satu perjalanan, satu tujuan, menuju hari bahagia.</p><form onSubmit={submit} className="stack"><label>Email<input type="email" value={email} onChange={e=>{setEmail(e.target.value);setMessage('');setError('')}} required placeholder="email@example.com" autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Masukkan password" autoComplete="current-password"/></label>{error && <p className="error" role="alert">{error}</p>}{message && <p className="success-message" role="status">{message}</p>}<button className="primary" disabled={busy || resetBusy}>{busy ? 'Memeriksa…' : 'Masuk ke OUR WEDDING'}</button><button type="button" className="forgot-btn" onClick={resetPassword} disabled={busy || resetBusy}>{resetBusy ? 'Mengirim tautan…' : 'Lupa Password?'}</button></form><p className="tiny"><ShieldCheck size={14}/> Ruang pribadi yang hanya dapat diakses akun yang diizinkan.</p></section></main>;
+  return <main className="login-wrap entrance"><div className="invitation"><div className="portrait"><Forever/></div><section className="login-card"><div className="brand-mark"><Heart size={25}/></div><p className="eyebrow">RUANG PRIBADI KITA</p><h1>OUR WEDDING</h1><p className="muted">Masuk untuk melanjutkan rencana kita.</p><form onSubmit={submit} className="stack"><label>Email<input type="email" value={email} onChange={e=>{setEmail(e.target.value);setMessage('');setError('')}} required placeholder="email@example.com" autoComplete="username"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Masukkan password" autoComplete="current-password"/></label>{error && <p className="error" role="alert">{error}</p>}{message && <p className="success-message" role="status">{message}</p>}<button className="primary" disabled={busy || resetBusy}>{busy ? 'Memeriksa…' : 'Masuk ke OUR WEDDING'}</button><button type="button" className="forgot-btn" onClick={resetPassword} disabled={busy || resetBusy}>{resetBusy ? 'Mengirim tautan…' : 'Lupa Password?'}</button></form><p className="tiny"><ShieldCheck size={14}/> Ruang pribadi yang hanya dapat diakses akun yang diizinkan.</p></section></div></main>;
 }
 
 function App() {
@@ -87,9 +184,9 @@ function App() {
   if (!firebaseConfigured) return <SetupNotice/>;
   if (!authReady) return <div className="center-state">Menyiapkan ruang OUR WEDDING…</div>;
   if (!user) return <Login/>;
-  return <div className="app-shell"><aside className={`sidebar ${mobileOpen?'open':''}`}><div className="side-brand"><div className="brand-mark small"><Heart size={19}/></div><div><b>OUR WEDDING</b><span>Menuju hari bahagia</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileOpen(false)}><X/></button></div><div className="side-label">MENU UTAMA</div><nav>{menus.map(([id,label,Icon])=><button key={id} className={`nav-item ${page===id?'active':''}`} onClick={()=>{setPage(id);setMobileOpen(false)}}><Icon size={18}/>{label}</button>)}</nav><div className="sidebar-bottom"><div className="date-pill"><CalendarHeart size={17}/><div><span>Hari pernikahan</span><b>03 Desember 2028</b></div></div><button className="nav-item logout" onClick={()=>signOut(auth)}><LogOut size={18}/>Keluar</button></div></aside>
+  return <div className="app-shell"><aside className={`sidebar ${mobileOpen?'open':''}`}><div className="side-brand"><div className="brand-mark small"><Heart size={19}/></div><div><b>OUR WEDDING</b><span>Aldi &amp; Mia</span></div><button className="icon-btn mobile-close" onClick={()=>setMobileOpen(false)}><X/></button></div><div className="side-label">MENU UTAMA</div><nav>{menus.map(([id,label,Icon])=><button key={id} className={`nav-item ${page===id?'active':''}`} onClick={()=>{setPage(id);window.scrollTo(0,0);setMobileOpen(false)}}><Icon size={18}/>{label}</button>)}</nav><div className="sidebar-bottom"><div className="date-pill"><CalendarHeart size={17}/><div><span>Hari pernikahan</span><b>03 Desember 2028</b></div></div><button className="nav-item logout" onClick={()=>signOut(auth)}><LogOut size={18}/>Keluar</button></div></aside>
   {mobileOpen && <div className="scrim" onClick={()=>setMobileOpen(false)}/>}
-  <main className="main-area"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div><p className="eyebrow">CATATAN PERJALANAN KITA</p><h2>{menus.find(m=>m[0]===page)?.[1] || 'Ringkasan'}</h2></div><div className="top-heart"><Heart size={18}/><span>Our forever starts here</span></div></header>
+  <main className="main-area"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileOpen(true)}><Menu/></button><div><p className="eyebrow">CATATAN PERJALANAN KITA</p><h2>{menus.find(m=>m[0]===page)?.[1] || 'Ringkasan'}</h2></div><div className="top-heart"><Heart size={18}/><span>Aldi &amp; Mia</span></div></header>
   {syncError ? <div role="alert">{syncError} <button onClick={()=>location.reload()}>Coba lagi</button> <button onClick={()=>signOut(auth)}>Keluar</button></div> : loading ? <div className="center-state">Memuat data…</div> : <>
   {page==='dashboard' && <Dashboard balance={balance} deposits={deposits} expenses={expenses} target={target} progress={progress} days={remainingDays} tasks={tasks} transactions={transactions} onPage={setPage} onTarget={()=>setModal('target')}/>}
   {page==='transactions' && <Transactions transactions={transactions} onAdd={()=>setModal('transaction')}/>}
@@ -106,9 +203,10 @@ function App() {
 }
 
 function SetupNotice(){return <main className="login-wrap"><section className="login-card setup-card"><div className="brand-mark"><Heart/></div><h1>OUR WEDDING</h1><h2>Konfigurasi Firebase belum lengkap</h2><p className="muted">Salin <b>.env.example</b> menjadi <b>.env.local</b>, lalu isi konfigurasi aplikasi web dari Firebase Console. Panduan lengkap tersedia di README.</p><div className="setup-steps"><span>1. Buat proyek Firebase</span><span>2. Aktifkan Authentication Email/Password dan Firestore</span><span>3. Isi variabel VITE_FIREBASE_*</span><span>4. Terapkan firestore.rules sebelum digunakan</span></div></section></main>}
-function Dashboard({balance,deposits,expenses,target,progress,days,tasks,transactions,onPage,onTarget}) {const done=tasks.filter(t=>t.done).length;return <div className="content"><section className="hero"><div className="hero-copy"><p className="eyebrow light">OUR STORY • OUR FUTURE</p><h1>Menuju hari<br/><em>bahagia.</em></h1><p>Setiap langkah kecil hari ini membawa kita lebih dekat ke hari yang kita impikan.</p><div className="hero-date"><CalendarHeart size={17}/> Sabtu, 3 Desember 2028</div></div><div className="countdown"><span>HARI MENUJU PERNIKAHAN</span><strong>{days}</strong><small>hari lagi ♡</small></div><div className="hero-flower">✿</div></section>
-  <div className="section-heading"><div><p className="eyebrow">PERJALANAN KITA</p><h3>Ringkasan persiapan</h3></div><span className="live-tag"><i/> Tersinkron</span></div>
-  <div className="stat-grid"><Stat label="Tabungan tersedia" value={money(balance)} icon={Wallet} tone="gold"/><Stat label="Total setoran" value={money(deposits)} icon={ArrowDownLeft} tone="green"/><Stat label="Total pengeluaran" value={money(expenses)} icon={ArrowUpRight} tone="rose"/></div>
+function Dashboard({balance,deposits,expenses,target,progress,days,tasks,transactions,onPage,onTarget}) {const done=tasks.filter(t=>t.done).length;return <div className="content wedding"><Cover/>
+  <div className="section-heading"><div><p className="eyebrow">PERJALANAN KITA</p><h3>Ringkasan persiapan</h3></div><span className="live-tag">03 · 12 · 2028</span></div>
+  <div className="stat-grid"><Stat label="Tabungan tersedia" value={<Amount value={balance}/>} icon={Wallet} tone="gold"/><Stat label="Total setoran" value={money(deposits)} icon={ArrowDownLeft} tone="green"/><Stat label="Total pengeluaran" value={money(expenses)} icon={ArrowUpRight} tone="rose"/></div>
+  <Trends transactions={transactions}/>
   <div className="dashboard-grid"><section className="panel savings-panel"><div className="panel-head"><div><p className="eyebrow">IMPIAN BERSAMA</p><h3>Target dana pernikahan</h3></div><button className="text-btn" onClick={onTarget}>Atur target</button></div>{target>0?<><div className="target-amount">{money(balance)} <small>/ {money(target)}</small></div><div className="progress-track"><div style={{width:`${progress}%`}}/></div><div className="progress-foot"><b>{progress}% tercapai</b><span>{money(Math.max(0,target-balance))} lagi</span></div></>:<div className="empty-inline"><p>Belum ada target dana.</p><button className="secondary" onClick={onTarget}>Tentukan target pertama</button></div>}<div className="savings-note"><Sparkles size={17}/> Setoran fleksibel — setiap kontribusi berarti.</div></section>
   <section className="panel checklist-panel"><div className="panel-head"><div><p className="eyebrow">LANGKAH KECIL</p><h3>Persiapan pernikahan</h3></div><button className="text-btn" onClick={()=>onPage('tasks')}>Lihat semua</button></div><div className="task-progress"><b>{done} dari {tasks.length}</b><span>selesai</span></div><div className="progress-track"><div style={{width:`${tasks.length?done/tasks.length*100:0}%`}}/></div>{tasks.slice(0,3).map(t=><div className="mini-task" key={t.id}><span className={t.done?'check-dot done':'check-dot'}>{t.done?'✓':''}</span><span className={t.done?'completed':''}>{t.title}</span></div>)}{!tasks.length&&<p className="muted small-text">Checklist persiapan akan muncul di sini.</p>}</section></div>
   <section className="panel recent-panel"><div className="panel-head"><div><p className="eyebrow">CATATAN TERBARU</p><h3>Aktivitas tabungan</h3></div><button className="text-btn" onClick={()=>onPage('transactions')}>Lihat riwayat</button></div>{transactions.slice(0,4).length?transactions.slice(0,4).map(t=><TransactionRow key={t.id} t={t}/>):<div className="empty-state">Belum ada transaksi. Mulai catat setoran pertama kalian.</div>}</section></div>}
@@ -119,8 +217,9 @@ function Budget({budgets,transactions,target,onTarget}){const spends=transaction
 function Tasks({tasks,onAdd,onToggle,onRemove}){const [title,setTitle]=useState('');return <div className="content"><div className="page-intro"><div><p className="eyebrow">SATU PER SATU KITA SIAPKAN</p><h3>Checklist persiapan</h3><p>Centang setiap hal yang sudah selesai.</p></div></div><form className="add-task" onSubmit={e=>{e.preventDefault();if(title.trim()){onAdd(title.trim()).then(ok=>{if(ok)setTitle(current=>current===title?'':current)})}}}><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Tambahkan persiapan baru…"/><button className="primary"><Plus size={17}/> Tambah</button></form><section className="panel task-list">{tasks.length?tasks.map(t=><div className="task-row" key={t.id}><button className={`task-check ${t.done?'checked':''}`} onClick={()=>onToggle(t)}>{t.done&&<Check size={15}/>}</button><span className={t.done?'completed':''}>{t.title}</span><button className="icon-btn danger" onClick={()=>onRemove(t)} aria-label="Hapus checklist"><Trash2 size={16}/></button></div>):<div className="empty-state">Belum ada checklist. Tambahkan persiapan pertama kalian.</div>}</section></div>}
 function Notes({notes,onAdd}){return <div className="content"><div className="page-intro"><div><p className="eyebrow">HAL-HAL KECIL YANG BERARTI</p><h3>Catatan pasangan</h3><p>Simpan ide, kesepakatan, dan hal yang ingin kalian ingat.</p></div><button className="primary add-btn" onClick={onAdd}><Plus size={17}/> Tulis catatan</button></div><div className="notes-grid">{notes.map(n=><article className="panel note-card" key={n.id}><div className="note-heart">♡</div><h4>{n.title}</h4><p>{n.body}</p></article>)}{!notes.length&&<div className="panel empty-state">Belum ada catatan. Simpan ide pertama kalian di sini.</div>}</div></div>}
 function ModalShell({title,children,onClose}){return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="modal"><div className="modal-head"><h3>{title}</h3><button className="icon-btn" onClick={onClose}><X/></button></div>{children}</section></div>}
-function TransactionModal({onClose,onSave}){const [kind,setKind]=useState('deposit'),[amount,setAmount]=useState(''),[description,setDescription]=useState(''),[contributor,setContributor]=useState(''),[category,setCategory]=useState('');return <ModalShell title="Tambah transaksi" onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave({kind,amount,description:description.trim(),contributor:contributor.trim(),category:kind==='expense'?category:''})}}><div className="segmented"><button type="button" className={kind==='deposit'?'selected':''} onClick={()=>setKind('deposit')}>Setoran</button><button type="button" className={kind==='expense'?'selected':''} onClick={()=>setKind('expense')}>Pengeluaran</button></div><label>Nominal (IDR)<input type="number" min="1" step="1" required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Contoh: 500000"/></label><label>Keterangan<input required value={description} onChange={e=>setDescription(e.target.value)} placeholder="Contoh: Setoran tabungan bulan ini"/></label><label>Atas nama<input value={contributor} onChange={e=>setContributor(e.target.value)} placeholder="Nama penyetor / pihak"/></label>{kind==='expense'&&<label>Kategori<select value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Pilih kategori</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}<div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan transaksi</button></div></form></ModalShell>}
+function TransactionModal({onClose,onSave}){const [kind,setKind]=useState('deposit'),[amount,setAmount]=useState(''),[description,setDescription]=useState(''),[contributor,setContributor]=useState(''),[category,setCategory]=useState('');return <ModalShell title="Tambah transaksi" onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave({kind,amount,description:description.trim(),contributor:contributor.trim(),category:kind==='expense'?category:''})}}><div className="segmented"><button type="button" className={kind==='deposit'?'selected':''} onClick={()=>setKind('deposit')}>Setoran</button><button type="button" className={kind==='expense'?'selected':''} onClick={()=>setKind('expense')}>Pengeluaran</button></div><label>Nominal (IDR)<input type="number" min="1" step="1" required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Contoh: 500000"/></label><label>Keterangan<input required value={description} onChange={e=>setDescription(e.target.value)} placeholder="Contoh: Setoran tabungan bulan ini"/></label><label>Atas nama<input value={contributor} onChange={e=>setContributor(e.target.value)} list="partners" placeholder="Aldi, Mia, atau Bersama"/><datalist id="partners"><option value="Aldi"/><option value="Mia"/><option value="Bersama"/></datalist></label>{kind==='expense'&&<label>Kategori<select value={category} onChange={e=>setCategory(e.target.value)} required><option value="">Pilih kategori</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>}<div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan transaksi</button></div></form></ModalShell>}
 function NoteModal({onClose,onSave}){const [title,setTitle]=useState(''),[body,setBody]=useState('');return <ModalShell title="Catatan baru" onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave(title.trim(),body.trim())}}><label>Judul<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Contoh: Ide dekorasi"/></label><label>Isi catatan<textarea required rows="5" value={body} onChange={e=>setBody(e.target.value)} placeholder="Tulis ide atau kesepakatan kalian…"/></label><div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan catatan</button></div></form></ModalShell>}
 function TargetModal({current,onClose,onSave}){const [amount,setAmount]=useState(current?String(current):'');return <ModalShell title="Target dana pernikahan" onClose={onClose}><form className="stack" onSubmit={e=>{e.preventDefault();onSave(amount)}}><p className="muted">Tentukan total dana yang ingin kalian kumpulkan bersama.</p><label>Target dana (IDR)<input type="number" min="1" step="1" required value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Contoh: 100000000"/></label><div className="modal-actions"><button type="button" className="secondary" onClick={onClose}>Batal</button><button className="primary">Simpan target</button></div></form></ModalShell>}
 
 createRoot(document.getElementById('root')).render(<App/>);
+
