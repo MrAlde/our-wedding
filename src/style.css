@@ -4,3 +4,78 @@
 @media(max-width:580px){.main-area{padding:0 14px 20px}.topbar{height:78px;margin-bottom:18px}.topbar h2{font-size:20px}.hero{padding:25px 22px;display:block;min-height:0}.hero h1{font-size:37px}.hero-copy>p:not(.eyebrow){max-width:270px}.countdown{display:inline-block;min-width:0;margin-top:22px;padding:10px 20px}.countdown strong{font-size:38px}.countdown span{font-size:7px}.hero-flower{right:5%;bottom:-55px;font-size:140px}.stat-grid{grid-template-columns:1fr;gap:9px}.stat-card{grid-template-columns:38px 1fr;align-items:center;column-gap:10px;padding:12px 14px}.stat-icon{grid-row:span 2}.stat-card>span{font-size:10px}.stat-card>b{font-size:16px}.section-heading{margin-top:23px}.panel{padding:16px}.panel h3{font-size:16px}.dashboard-grid{gap:10px}.page-intro{align-items:flex-start;gap:12px;flex-direction:column}.page-intro h3{font-size:23px}.add-btn{align-self:flex-start}.budget-grid{grid-template-columns:repeat(2,1fr);gap:9px}.budget-card{padding:13px}.budget-card b{font-size:15px}.notes-grid{grid-template-columns:1fr}.add-task{flex-direction:column}.add-task button{align-self:flex-end}.transaction-row{gap:9px}.transaction-row strong{font-size:10px}.transaction-info b{font-size:11px}.login-card{padding:27px 22px}.tiny{font-size:8px}}
 
 .forgot-btn{border:0;background:transparent;color:#92724e;font-size:11px;font-weight:700;padding:4px 8px;margin-top:-5px}.forgot-btn:hover{text-decoration:underline}.forgot-btn:disabled{opacity:.55;cursor:wait}.success-message{font-size:11px;line-height:1.5;color:#55795d;background:#edf4ec;border:1px solid #dce9da;border-radius:8px;padding:10px 11px}
+
+
+/* Burgundy & champagne */
+:root{--wine:#78223e;--ink:#411929;--line:#ecdcd5;--muted:#795f62;--cream:#fbf5ef;--gold:#c69b62;--gold-dark:#8e5b2c;color:var(--ink);background:var(--cream)}
+.entrance{background:radial-gradient(ellipse at top left,#893c4e,transparent 59%),radial-gradient(ellipse at bottom right,#712037,transparent 60%),#2e0c1b;padding:4vw;min-height:100svh}
+.invitation{width:min(1030px,100%);display:grid;grid-template-columns:53% 47%;background:#fffbf5;border-radius:25px;overflow:hidden;box-shadow:0 30px 100px #19041088,0 0 0 1px #ecc591}
+.portrait,.scene{position:relative;overflow:hidden}
+.night,.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.portrait{min-height:620px;display:flex;justify-content:center}
+.portrait:after,.romance:before{content:'';position:absolute;inset:14px;border:1px solid #efd09a80;border-radius:14px;pointer-events:none;z-index:2}
+.vow{position:relative;margin-top:19%;color:#ffdfa8;text-align:center}
+.vow span,.vow small{font-size:11px;letter-spacing:.32em}
+.vow strong{display:block;color:#fff4df;font:italic 500 clamp(46px,6vw,82px)/1.35 'Playfair Display',Georgia,serif;letter-spacing:-.05em;margin:10px 0 18px}
+.vow em{color:#ffd896;font-size:.79em}
+.petal{position:absolute;top:-20px;width:9px;height:15px;border-radius:90% 0;background:linear-gradient(45deg,#e07785,#ffddad);opacity:.55;animation:fall 12s linear infinite}
+@keyframes fall{to{transform:translate(45px,760px) rotate(620deg)}}
+.invitation .login-card{border:0;background:none;box-shadow:none;width:100%;padding:44px clamp(28px,4.3vw,66px);align-self:center}
+.login-card h1{font-size:clamp(23px,2.3vw,33px);letter-spacing:.04em;color:#601932}
+.brand-mark{background:#f5e6d7;color:var(--wine);outline:1px solid #cb9d63;outline-offset:4px;margin-bottom:24px}
+.eyebrow{color:#935d34;letter-spacing:.21em;font-size:10px}
+.login-card>.muted{font:14px/1.6 'DM Sans',sans-serif;color:#73585b}
+.stack label,.forgot-btn,.text-btn{font-size:13px;color:var(--wine)}
+.stack input,.stack textarea,.stack select,.add-task input{font-size:16px;padding:13px;border-color:#e3d1c9}
+.primary,.segmented button.selected{background:linear-gradient(115deg,#8b2b49,#57142d);box-shadow:0 6px 14px #661c3121;color:white;font-size:13px;padding:13px 17px}
+.primary:hover{filter:brightness(1.16)}
+.login-card .primary{margin-top:6px;padding:15px}
+.login-card .tiny{font-size:11px;line-height:1.6;color:#806666}
+.sidebar{background:linear-gradient(155deg,#59162e,#320e20);color:#fff4da;overflow-y:auto}
+.sidebar .side-brand span,.sidebar .side-label{color:#e4c399}
+.sidebar .nav-item,.sidebar .mobile-close{color:#f6e0db}
+.sidebar .nav-item:hover{background:#ffffff14}
+.sidebar .nav-item.active{color:#4f1630;background:linear-gradient(105deg,#ffebce,#deba84)}
+.date-pill{background:#ffffff0d;border-color:#ffffff30;color:#f0c58e}
+.date-pill b,.date-pill span{color:#ffe9d0}
+.main-area{background:linear-gradient(#f7e7df,transparent 520px)}
+.wedding{display:flex;flex-direction:column}
+.gallery-slot{order:10}
+.romance{background:linear-gradient(115deg,#3c0c21,#85223e);min-height:302px;padding:38px 5%;isolation:isolate}
+.romance:after{display:none}
+.scene{position:absolute;inset:0 0 0 43%;mask-image:linear-gradient(90deg,transparent,#000 39%)}
+.romance h1{font-size:clamp(36px,4.7vw,72px);font-style:italic;letter-spacing:-.04em}
+.romance .light{color:#efc888}
+.romance .hero-date{font-size:13px;margin-top:10px}
+.clock{display:flex;gap:clamp(12px,2vw,32px);margin-top:21px;color:#f3d09c;font-size:10px;text-align:center;letter-spacing:.1em;text-transform:uppercase}
+.clock b{display:block;color:#fff6e4;font:30px Georgia,serif;font-variant-numeric:tabular-nums;margin-bottom:5px;min-width:2ch}
+.panel,.stat-card,.modal{border-radius:17px;background:#fffdfa;box-shadow:0 6px 24px #631c3009}
+.stat-card:first-child,.budget-total{background:linear-gradient(120deg,#60122d,#8b384b);color:#fff3dc}
+.stat-card:first-child :is(b,span),.budget-total :is(b,span){color:#ffebcd}
+.progress-track>div{background:linear-gradient(95deg,#8a2e44,#d8a767)}
+.page-intro{padding:24px;border-radius:18px;background:linear-gradient(112deg,#f4dcd7,#fff4df);border:1px solid #e2c6b9}
+.insights,.album{margin:18px 0}
+.insights h3,.album h3{font:500 22px 'Playfair Display',serif;margin:5px 0 14px}
+.chart{display:flex;height:120px;gap:5px}
+.chart button{flex:1;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:10px;font-size:12px;padding:4px 0;color:var(--muted)}
+.chart i{width:55%;border-radius:7px 7px 2px 2px;background:#deb989}
+.chart button[aria-pressed=true] i{background:var(--wine)}
+.chart button[aria-pressed=true]{color:var(--wine);font-weight:bold}
+.share,.album p:not(.eyebrow){font-size:13px;color:var(--muted)}
+.share span{float:right}
+.share .progress-track{clear:both;margin:6px 0 12px;height:6px}
+.album>div:first-of-type{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.album>div:first-of-type>div{position:relative;aspect-ratio:4/5}
+.album label,.album button:not(.icon-btn,.erase){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:absolute;inset:0;background:#fbf1ec;color:var(--wine);border:1px dashed #c59b83;border-radius:12px;overflow:hidden;padding:0;font-size:12px}
+.album label:focus-within{outline:2px solid var(--wine)}
+.album input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.album img{width:100%;height:100%;object-fit:cover}
+.album .erase{position:absolute;top:5px;right:5px;border:0;border-radius:50%;padding:8px;background:#fff6ec;color:var(--wine)}
+.panel,.stat-card,.transaction-info{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1000px){.album>div:first-of-type{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){
+.entrance{padding:14px}.invitation{display:block;max-width:475px}.portrait{min-height:0;height:245px}.portrait .night{height:145%;top:auto;bottom:-12%}.vow{margin-top:28px}.vow strong{font-size:42px;margin:1px 0}.vow span,.vow small{font-size:8px}.invitation .login-card{padding:24px}.invitation .brand-mark,.invitation .login-card>.eyebrow{display:none}.login-card>.muted{margin-bottom:15px}
+.romance{padding:28px 23px;min-height:280px}.scene{left:20%;opacity:.65;mask-image:linear-gradient(90deg,transparent,#000 85%)}.scene .night{width:135%;left:-2%}.romance .hero-copy{text-shadow:0 1px 8px #310516}.romance .hero-date{font-size:11px}.romance .light{font-size:8px}.clock{gap:13px;font-size:9px}.clock b{font-size:24px}.page-intro{padding:18px}.album label{font-size:10px}.share{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.petal{display:none}*{transition:none!important}}
+@media(max-width:580px){.romance .hero-date{font-size:10px}.romance .scene{left:24%}.romance .scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#440e28aa,transparent 67%)}}
