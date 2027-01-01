@@ -19,9 +19,36 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Verify Firebase web configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import {appendFileSync} from 'node:fs';
+          const project = 'our-wedding-fa79e';
+          const domain = project + '.firebaseapp.com';
+          const candidates = new Set();
+          try {
+            const config = await (await fetch('https://' + domain + '/__/firebase/init.json', {signal:AbortSignal.timeout(12000)})).json();
+            if (config.projectId === project) candidates.add(config.apiKey);
+          } catch { console.log('Firebase Hosting config unavailable'); }
+          candidates.add(process.env.VITE_FIREBASE_API_KEY?.trim());
+          let verified;
+          for (const key of candidates) {
+            if (!/^AIza[\w-]{35}$/.test(key)) continue;
+            try {
+              const res = await fetch('https://identitytoolkit.googleapis.com/v1/projects?key=' + key, {headers:{Referer:'https://mralde.github.io/our-wedding/'},signal:AbortSignal.timeout(12000)});
+              const data = await res.json();
+              if (res.ok && String(data.projectId)==='184791000528') {verified=key;break;}
+              console.log('Auth verification failed',res.status);
+            } catch { console.log('Auth service unavailable'); }
+          }
+          if (!verified) throw Error('Set VITE_FIREBASE_API_KEY from Firebase Web SDK for our-wedding-fa79e');
+          console.log('::add-mask::'+verified);
+          appendFileSync(process.env.GITHUB_ENV,'VITE_FIREBASE_API_KEY='+verified+'\n');
+          NODE
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
       - run: npm run build
         env:
-          VITE_FIREBASE_API_KEY: AIzaSyBvBK_76tPYwdkHvNzRf3BxDkqD65R2LE
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
           VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
