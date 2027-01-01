@@ -79,3 +79,42 @@
 }
 @media(prefers-reduced-motion:reduce){.petal{display:none}*{transition:none!important}}
 @media(max-width:580px){.romance .hero-date{font-size:10px}.romance .scene{left:24%}.romance .scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#440e28aa,transparent 67%)}}
+
+
+/* Royal Wedding */
+.sidebar{background:radial-gradient(ellipse at top,#59132e,transparent 65%),#180e16;border-right:1px solid #bf965f}
+.romance{background:radial-gradient(ellipse at 12% 110%,#8c2b46,transparent 66%),#180c16;border:1px solid #bc925a}
+.glints{position:absolute;inset:0;z-index:1;pointer-events:none}
+.glints i{position:absolute;font:13px Georgia;color:#ffe1a2;text-shadow:0 0 11px #ffc162;animation:starlight 5s infinite ease-in-out}
+@keyframes starlight{0%,100%{opacity:.1;transform:scale(.45)}50%{opacity:.85;transform:scale(1.25) rotate(45deg)}}
+.portraits,.portraits>div,.royal,.ledger>div:last-child{display:flex;align-items:center;gap:14px}
+.portraits{justify-content:center;gap:8%;padding:20px 0}
+.portraits>div{font:italic 22px Georgia;color:var(--wine);gap:10px}
+.portraits label{display:grid;place-items:center;width:55px;aspect-ratio:1;position:relative;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#851e40,#24111e);color:#ffe1b7;outline:1px solid #bf944d;outline-offset:3px}
+.portraits img,.portraits input{position:absolute;inset:0;width:100%;height:100%}
+.portraits input{cursor:pointer;opacity:0}
+.portraits label:focus-within{outline:3px solid var(--wine)}
+.portraits small{display:block;font:12px 'DM Sans',sans-serif;color:#754659}
+.portraits button{background:transparent;border:0;padding:3px;color:var(--wine)}
+.royal{background:linear-gradient(115deg,#1b101a,#47122a 75%,#71233b);padding:24px;border-radius:18px;gap:23px;color:#fff6e8;box-shadow:0 9px 22px #4b11231c;border:1px solid #bc9761}
+.royal p{margin:6px 0;font-size:13px;line-height:1.55;color:#efddd7}
+.royal .eyebrow{color:#f3ce92;font-size:10px}
+.royal h3{margin:0;font:500 clamp(21px,2vw,30px) 'Playfair Display',Georgia,serif;color:#fff2d3}
+.royal button{margin-left:auto;flex-shrink:0}
+.dial{display:grid;place-items:center;width:97px;flex-shrink:0;aspect-ratio:1;background:conic-gradient(#facb82 var(--filled),#ffffff22 0);border-radius:50%}
+.dial b{display:grid;place-items:center;width:87%;aspect-ratio:1;background:#29101f;border-radius:50%;font:25px Georgia;color:#ffdea4}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.plans b{float:right}.plans p,.plans strong,.timeline p{font-size:14px;line-height:1.65}
+.plans strong,.timeline time{color:var(--wine)}
+.plans .secondary{display:block;margin-top:16px}
+.timeline{margin:24px 0 0 12px;padding:0 0 10px 24px;border-left:1px solid #b98240}
+.timeline article{position:relative;margin-bottom:18px;overflow:visible}
+.timeline p{white-space:pre-wrap}
+.timeline h3,.plans h3{font:500 23px 'Playfair Display',Georgia,serif;margin:6px 0}
+.timeline article:before{content:'♥';position:absolute;left:-34px;color:var(--wine);background:var(--cream);font-size:18px}
+.ledger>div:last-child{justify-content:flex-end;padding:7px 0 13px;border-bottom:1px solid var(--line)}
+.ledger time{margin-right:auto;font-size:12px;color:var(--muted)}
+.ledger .transaction-row{border:none;padding-bottom:0}
+.modal{max-height:90dvh;overflow:auto}
+@media(max-width:700px){.royal{flex-direction:column;text-align:center;gap:8px;padding:18px}.royal button{margin:auto}.dial{width:78px}.portraits{gap:12px}.portraits label{width:43px}.portraits>div{gap:7px;font-size:18px}.portraits small{font-size:10px}.ledger .transaction-row{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.glints i{animation:none;opacity:.35}}
